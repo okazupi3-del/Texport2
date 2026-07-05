@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Texport2 - 透過PNGテキストジェネレーター</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts (JetBrains Mono for English headers, and standard Japanese fonts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Kiwi+Maru&family=M+PLUS+1p:wght@400;700&family=Noto+Sans+JP:wght@400;700&family=Noto+Serif+JP:wght@400;700&family=Sawarabi+Gothic&family=Sawarabi+Mincho&display=swap" rel="stylesheet">
+  <style>
+    /* 漆黒テーマ用チェッカーボード背景（透過プレビュー用） */
+    .checkerboard-bg {
+      background-image: linear-gradient(45deg, #111115 25%, transparent 25%),
+                        linear-gradient(-45deg, #111115 25%, transparent 25%),
+                        linear-gradient(45deg, transparent 75%, #111115 75%),
+                        linear-gradient(-45deg, transparent 75%, #111115 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+      background-color: #050507;
+    }
+    
+    /* スライダーの見た目カスタマイズ */
+    input[type="range"] {
+      height: 5px;
+      background: #27272a;
+      border-radius: 9999px;
+      appearance: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #6366f1;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background: #818cf8;
+    }
+
+    /* スクロールバーのカスタマイズ */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+
+    /* プログラミングフォントクラス */
+    .font-programming {
+      font-family: 'JetBrains Mono', 'Courier New', monospace;
+    }
+  </style>
+</head>
+<body class="bg-black text-zinc-100 min-h-screen flex flex-col font-sans antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- ヘッダー -->
+  <header class="bg-zinc-950 border-b border-zinc-900 py-4 px-6 sticky top-0 z-10">
+    <div class="max-w-7xl mx-auto flex justify-between items-center">
+      <div class="flex items-center gap-3">
+        <div class="p-1.5 bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-lg shadow-lg shadow-indigo-500/10">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <h1 class="text-xl font-black tracking-wider bg-clip-text text-transparent bg-gradient-to-r from-zinc-50 to-zinc-400 font-programming">Texport2</h1>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ (左に設定、右にプレビュー) -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    
+    <!-- 左側：設定コントロール（7カラム分） -->
+    <section class="lg:col-span-7 flex flex-col gap-5 overflow-y-auto max-h-[calc(100vh-120px)] pr-1">
+      
+      <!-- テキスト入力 -->
+      <div class="bg-zinc-950 p-5 rounded-xl border border-zinc-900 shadow-2xl flex flex-col gap-3">
+        <div class="flex justify-between items-center">
+          <label for="text-input" class="font-bold text-zinc-300 flex items-center gap-2 text-sm tracking-wide font-programming">
+            <span class="text-indigo-500">01.</span> Text Input
+          </label>
+          <span id="char-count" class="text-[11px] font-mono text-zinc-500 font-programming">0文字</span>
+        </div>
+        <textarea id="text-input" rows="3" class="w-full p-3.5 bg-zinc-900/50 border border-zinc-800 rounded-lg focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-sm text-zinc-100 placeholder-zinc-600 transition-all focus:outline-none" placeholder="文字を入力してください。改行はそのまま画像に反映されます。"></textarea>
+      </div>
+
+      <!-- フォント設定 -->
+      <div class="bg-zinc-950 p-5 rounded-xl border border-zinc-900 shadow-2xl flex flex-col gap-4">
+        <h2 class="font-bold text-zinc-300 flex items-center gap-2 border-b border-zinc-900 pb-2 text-sm tracking-wide font-programming">
+          <span class="text-indigo-500">02.</span> Font Settings
+        </h2>
+        
+        <!-- フォント選択 -->
+        <div>
+          <label for="font-family" class="block text-xs font-medium text-zinc-400 mb-1.5">利用するフォント</label>
+          <select id="font-family" class="w-full p-2.5 bg-zinc-900 border border-zinc-800 rounded-lg text-zinc-200 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-sm focus:outline-none">
+            <optgroup label="日本語 標準フォント" class="bg-zinc-950 text-zinc-400">
+              <option value="sans-serif" style="font-family: sans-serif;" selected>システム・ゴシック (sans-serif)</option>
+              <option value="serif" style="font-family: serif;">システム・明朝 (serif)</option>
+              <option value="'Noto Sans JP', sans-serif" style="font-family: 'Noto Sans JP', sans-serif;">Noto Sans JP (ゴシック)</option>
+              <option value="'Noto Serif JP', serif" style="font-family: 'Noto Serif JP', serif;">Noto Serif JP (明朝)</option>
+              <option value="'M PLUS 1p', sans-serif" style="font-family: 'M PLUS 1p', sans-serif;">M PLUS 1p (ポップ)</option>
+              <option value="'Kiwi Maru', serif" style="font-family: 'Kiwi Maru', serif;">キウイ丸 (手書き風)</option>
+              <option value="'Sawarabi Gothic', sans-serif" style="font-family: 'Sawarabi Gothic', sans-serif;">さわらびゴシック</option>
+              <option value="'Sawarabi Mincho', serif" style="font-family: 'Sawarabi Mincho', serif;">さわらび明朝</option>
+            </optgroup>
+            <optgroup label="英語/一般 標準フォント" class="bg-zinc-950 text-zinc-400">
+              <option value="monospace" style="font-family: monospace;">等幅フォント (monospace)</option>
+              <option value="Arial, sans-serif" style="font-family: Arial, sans-serif;">Arial</option>
+              <option value="'Times New Roman', serif" style="font-family: 'Times New Roman', serif;">Times New Roman</option>
+              <option value="'Courier New', monospace" style="font-family: 'Courier New', monospace;">Courier New</option>
+              <option value="Georgia, serif" style="font-family: Georgia, serif;">Georgia</option>
+              <option value="Impact, sans-serif" style="font-family: Impact, sans-serif;">Impact</option>
+            </optgroup>
+            <optgroup id="uploaded-fonts-group" label="アップロードされたフォント" class="bg-zinc-950 text-indigo-400" disabled>
+              <!-- アップロードされたフォントがここに追加される -->
+            </optgroup>
+          </select>
+        </div>
+
+        <!-- フォントのアップロード -->
+        <div class="border border-dashed border-zinc-800 rounded-lg p-4 hover:border-zinc-700 transition-colors bg-zinc-900/20">
+          <div class="flex flex-col items-center justify-center text-center font-programming">
+            <svg class="w-6 h-6 text-zinc-500 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            <p class="text-xs font-semibold text-zinc-300">お手持ちのフォントファイルを追加</p>
+            <p class="text-[10px] text-zinc-500 mt-0.5">対応: .ttf / .otf / .woff</p>
+            <input type="file" id="font-uploader" accept=".ttf,.otf,.woff,.woff2" class="hidden">
+            <button type="button" onclick="document.getElementById('font-uploader').click()" class="mt-2.5 px-3 py-1 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded text-xs font-bold text-zinc-200 shadow-sm transition-all">
+              ファイルを選択
+            </button>
+          </div>
+          <!-- アップロード済みリスト -->
+          <div id="uploaded-font-list" class="mt-2 flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- デザイン調整 -->
+      <div class="bg-zinc-950 p-5 rounded-xl border border-zinc-900 shadow-2xl flex flex-col gap-4">
+        <h2 class="font-bold text-zinc-300 flex items-center gap-2 border-b border-zinc-900 pb-2 text-sm tracking-wide font-programming">
+          <span class="text-indigo-500">03.</span> Style Settings
+        </h2>
+
+        <!-- サイズ & 色 & スタイル -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label for="font-size" class="block text-xs font-medium text-zinc-400 mb-1 flex justify-between">
+              <span>文字サイズ</span>
+              <span id="font-size-val" class="text-indigo-400 font-bold font-programming">60px</span>
+            </label>
+            <input type="range" id="font-size" min="10" max="300" value="60" class="w-full accent-indigo-500">
+          </div>
+          <div>
+            <label for="font-color" class="block text-xs font-medium text-zinc-400 mb-1">文字の色</label>
+            <div class="flex gap-2">
+              <input type="color" id="font-color" value="#ffffff" class="w-9 h-8 p-0 bg-transparent border border-zinc-800 rounded cursor-pointer">
+              <input type="text" id="font-color-text" value="#FFFFFF" class="w-full text-xs px-2.5 py-1 bg-zinc-900 border border-zinc-800 rounded font-mono text-zinc-300 focus:outline-none focus:border-zinc-700 uppercase font-programming">
+            </div>
+          </div>
+        </div>
+
+        <!-- スタイル (太字、斜体、整列) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <span class="block text-xs font-medium text-zinc-400 mb-1.5">文字スタイル</span>
+            <div class="flex gap-2">
+              <button id="btn-bold" class="flex-1 py-1.5 border border-zinc-800 rounded bg-zinc-900/50 hover:bg-zinc-850 text-xs font-bold flex items-center justify-center gap-1 text-zinc-400 transition-all font-programming">
+                <span>B</span><span class="text-[10px] text-zinc-500 font-normal">太字</span>
+              </button>
+              <button id="btn-italic" class="flex-1 py-1.5 border border-zinc-800 rounded bg-zinc-900/50 hover:bg-zinc-850 text-xs italic flex items-center justify-center gap-1 text-zinc-400 transition-all font-programming">
+                <span>I</span><span class="text-[10px] text-zinc-500 font-normal">斜体</span>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label for="text-align" class="block text-xs font-medium text-zinc-400 mb-1.5">テキスト整列</label>
+            <select id="text-align" class="w-full p-1.5 bg-zinc-900 border border-zinc-800 rounded text-xs text-zinc-300 focus:outline-none focus:border-zinc-750">
+              <option value="left">左揃え</option>
+              <option value="center" selected>中央揃え</option>
+              <option value="right">右揃え</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 余白設定 -->
+        <div class="border-t border-zinc-900 pt-4">
+          <span class="block text-xs font-semibold text-indigo-400 mb-3">余白調整（パディング）</span>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label for="padding-x" class="block text-xs font-medium text-zinc-400 mb-1 flex justify-between">
+                <span>左右の余白</span>
+                <span id="padding-x-val" class="text-indigo-400 font-bold font-programming">0px</span>
+              </label>
+              <input type="range" id="padding-x" min="0" max="300" value="0" class="w-full accent-indigo-500">
+            </div>
+            <div>
+              <label for="padding-y" class="block text-xs font-medium text-zinc-400 mb-1 flex justify-between">
+                <span>上下の余白</span>
+                <span id="padding-y-val" class="text-indigo-400 font-bold font-programming">0px</span>
+              </label>
+              <input type="range" id="padding-y" min="0" max="300" value="0" class="w-full accent-indigo-500">
+            </div>
+          </div>
+        </div>
+
+        <!-- 縁取り (ストローク) -->
+        <div class="border-t border-zinc-900 pt-4">
+          <div class="flex items-center justify-between mb-2">
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="stroke-enable" class="sr-only peer">
+              <div class="relative w-8 h-4.5 bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-400 after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-indigo-600"></div>
+              <span class="text-xs font-medium text-zinc-300">縁取り (アウトライン)</span>
+            </label>
+          </div>
+          <div id="stroke-options" class="grid grid-cols-1 md:grid-cols-2 gap-4 hidden">
+            <div>
+              <label for="stroke-width" class="block text-[10px] font-medium text-zinc-400 mb-1 flex justify-between">
+                <span>線の太さ</span>
+                <span id="stroke-width-val" class="text-indigo-400 font-bold font-programming">4px</span>
+              </label>
+              <input type="range" id="stroke-width" min="1" max="40" value="4" class="w-full accent-indigo-500">
+            </div>
+            <div>
+              <label for="stroke-color" class="block text-[10px] font-medium text-zinc-400 mb-1">線の色</label>
+              <div class="flex gap-2">
+                <input type="color" id="stroke-color" value="#000000" class="w-8 h-7 p-0 bg-transparent border border-zinc-800 rounded cursor-pointer">
+                <input type="text" id="stroke-color-text" value="#000000" class="w-full text-[10px] px-2 py-1 bg-zinc-900 border border-zinc-800 rounded font-mono uppercase text-zinc-300 focus:outline-none font-programming">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 発光 (グロー) エフェクト -->
+        <div class="border-t border-zinc-900 pt-4">
+          <div class="flex items-center justify-between mb-2">
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="glow-enable" class="sr-only peer">
+              <div class="relative w-8 h-4.5 bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-400 after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-indigo-600"></div>
+              <span class="text-xs font-medium text-zinc-300">発光エフェクト (ネオングロー)</span>
+            </label>
+          </div>
+          <div id="glow-options" class="space-y-3 hidden">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label for="glow-blur" class="block text-[10px] font-medium text-zinc-400 mb-1 flex justify-between">
+                  <span>発光の強さ（ぼかし範囲）</span>
+                  <span id="glow-blur-val" class="text-indigo-400 font-bold font-programming">15px</span>
+                </label>
+                <input type="range" id="glow-blur" min="2" max="100" value="15" class="w-full accent-indigo-500">
+              </div>
+              <div>
+                <label for="glow-color" class="block text-[10px] font-medium text-zinc-400 mb-1">発光の色</label>
+                <div class="flex gap-2">
+                  <input type="color" id="glow-color" value="#6366f1" class="w-8 h-7 p-0 bg-transparent border border-zinc-800 rounded cursor-pointer">
+                  <input type="text" id="glow-color-text" value="#6366F1" class="w-full text-[10px] px-2 py-1 bg-zinc-900 border border-zinc-800 rounded font-mono uppercase text-zinc-300 focus:outline-none font-programming">
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] text-zinc-400 shrink-0">発光の不透明度:</span>
+              <input type="range" id="glow-opacity" min="10" max="100" value="80" class="w-full accent-indigo-500">
+              <span id="glow-opacity-val" class="text-[10px] font-mono text-zinc-300 w-8 text-right font-programming">80%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 影効果 -->
+        <div class="border-t border-zinc-900 pt-4">
+          <div class="flex items-center justify-between mb-2">
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="shadow-enable" class="sr-only peer">
+              <div class="relative w-8 h-4.5 bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-400 after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-indigo-600"></div>
+              <span class="text-xs font-medium text-zinc-300">ドロップシャドウ (影)</span>
+            </label>
+          </div>
+          <div id="shadow-options" class="space-y-2 hidden">
+            <div class="grid grid-cols-3 gap-2 font-programming">
+              <div>
+                <label for="shadow-blur" class="block text-[10px] font-medium text-zinc-400 mb-1">ぼかし (<span id="shadow-blur-val" class="text-indigo-400">5</span>)</label>
+                <input type="range" id="shadow-blur" min="0" max="30" value="5" class="w-full accent-indigo-500">
+              </div>
+              <div>
+                <label for="shadow-offset-x" class="block text-[10px] font-medium text-zinc-400 mb-1">位置X (<span id="shadow-x-val" class="text-indigo-400">3</span>)</label>
+                <input type="range" id="shadow-offset-x" min="-30" max="30" value="3" class="w-full accent-indigo-500">
+              </div>
+              <div>
+                <label for="shadow-offset-y" class="block text-[10px] font-medium text-zinc-400 mb-1">位置Y (<span id="shadow-y-val" class="text-indigo-400">3</span>)</label>
+                <input type="range" id="shadow-offset-y" min="-30" max="30" value="3" class="w-full accent-indigo-500">
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="shadow-color" class="text-[10px] font-medium text-zinc-400 shrink-0">影の色</label>
+              <input type="color" id="shadow-color" value="#000000" class="w-7 h-6 p-0 bg-transparent border border-zinc-800 rounded cursor-pointer">
+              <input type="text" id="shadow-color-text" value="#000000" class="w-24 text-[10px] px-1.5 py-0.5 bg-zinc-900 border border-zinc-800 rounded font-mono uppercase text-zinc-300 focus:outline-none font-programming">
+              <span class="text-[10px] text-zinc-400">不透明度:</span>
+              <input type="range" id="shadow-opacity" min="0" max="100" value="50" class="w-16 accent-indigo-500">
+              <span id="shadow-opacity-val" class="text-[10px] font-mono text-zinc-300 w-6 font-programming">50%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- レイアウト微調整 -->
+        <div class="border-t border-zinc-900 pt-4 space-y-3">
+          <span class="block text-xs font-semibold text-zinc-400">間隔調整</span>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="letter-spacing" class="block text-[10px] font-medium text-zinc-400 mb-1 flex justify-between">
+                <span>文字の間隔</span>
+                <span id="letter-spacing-val" class="font-bold text-indigo-400 font-programming">0px</span>
+              </label>
+              <input type="range" id="letter-spacing" min="-10" max="100" value="0" class="w-full accent-indigo-500">
+            </div>
+            <div>
+              <label for="line-spacing" class="block text-[10px] font-medium text-zinc-400 mb-1 flex justify-between">
+                <span>行の間隔 (倍率)</span>
+                <span id="line-spacing-val" class="font-bold text-indigo-400 font-programming">1.0</span>
+              </label>
+              <input type="range" id="line-spacing" min="0.5" max="3.0" step="0.1" value="1.0" class="w-full accent-indigo-500">
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 出力設定 & トリガー -->
+      <div class="bg-zinc-950 p-5 rounded-xl border border-zinc-900 shadow-2xl flex flex-col gap-4 mb-6">
+        <h2 class="font-bold text-zinc-300 flex items-center gap-2 border-b border-zinc-900 pb-2 text-sm tracking-wide font-programming">
+          <span class="text-indigo-500">04.</span> Preview & Output
+        </h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label for="preview-bg-mode" class="block text-xs font-medium text-zinc-400 mb-1.5">プレビュー用背景</label>
+            <select id="preview-bg-mode" class="w-full p-2 bg-zinc-900 border border-zinc-800 rounded text-xs text-zinc-300 focus:outline-none">
+              <option value="transparent" selected>透過 (チェッカーボード)</option>
+              <option value="white">白背景 (プレビュー確認用)</option>
+              <option value="black">黒背景 (プレビュー確認用)</option>
+              <option value="custom">カスタムカラー (プレビュー確認用)</option>
+            </select>
+          </div>
+          
+          <div id="custom-bg-control" class="hidden">
+            <label for="preview-bg-color" class="block text-xs font-medium text-zinc-400 mb-1.5">カスタム色</label>
+            <div class="flex gap-2">
+              <input type="color" id="preview-bg-color" value="#0d0e12" class="w-10 h-8 p-0 bg-transparent border border-zinc-800 rounded cursor-pointer">
+              <input type="text" id="preview-bg-color-text" value="#0D0E12" class="w-full text-xs px-2.5 py-1 bg-zinc-900 border border-zinc-800 rounded font-mono uppercase text-zinc-300 focus:outline-none font-programming">
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-3 pt-2">
+          <button id="btn-clear" class="flex-1 py-2.5 border border-zinc-800 hover:bg-zinc-900 active:bg-zinc-850 text-zinc-300 text-sm font-semibold rounded shadow-md transition-all">
+            クリア
+          </button>
+          <button id="btn-download" class="flex-[2] py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 active:from-indigo-700 active:to-purple-700 text-white text-sm font-bold rounded shadow-lg shadow-indigo-600/20 transition-all flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>透過PNGをダウンロード</span>
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 右側：プレビューのみ（5カラム分） -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+      <div class="bg-zinc-950 p-5 rounded-xl border border-zinc-900 shadow-2xl flex flex-col gap-3 h-full min-h-[450px]">
+        <div class="flex justify-between items-center border-b border-zinc-900 pb-2.5">
+          <h2 class="font-bold text-zinc-300 text-sm tracking-wide font-programming">Real-time Preview</h2>
+          <span id="canvas-size-badge" class="text-[10px] font-mono px-2 py-0.5 bg-zinc-900 border border-zinc-800 text-zinc-400 rounded font-programming">0 × 0 px</span>
+        </div>
+
+        <!-- プレビュー表示エリア -->
+        <div class="flex-1 border border-zinc-900 rounded-xl overflow-hidden flex items-center justify-center p-6 bg-zinc-950 overflow-auto">
+          <div id="canvas-container" class="relative transition-all border border-zinc-900/50 rounded shadow-2xl max-w-full">
+            <canvas id="text-canvas" class="max-w-full h-auto block mx-auto"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- カスタムトースト -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-zinc-100 text-zinc-950 px-4 py-2.5 rounded shadow-2xl text-xs font-bold flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none z-50">
+    <span id="toast-message">メッセージ</span>
+  </div>
+
+  <script>
+    // --- 状態管理 ---
+    const state = {
+      text: "", // 初期状態を空に設定
+      fontFamily: "sans-serif",
+      fontSize: 60,
+      fontColor: "#ffffff",
+      isBold: false,
+      isItalic: false,
+      textAlign: "center",
+      // 余白
+      paddingX: 0,
+      paddingY: 0,
+      // 縁取り
+      strokeEnable: false,
+      strokeWidth: 4,
+      strokeColor: "#000000",
+      // 発光 (グロー)
+      glowEnable: false,
+      glowBlur: 15,
+      glowColor: "#6366f1",
+      glowOpacity: 80,
+      // 影
+      shadowEnable: false,
+      shadowBlur: 5,
+      shadowOffsetX: 3,
+      shadowOffsetY: 3,
+      shadowColor: "#000000",
+      shadowOpacity: 50,
+      // レイアウト
+      letterSpacing: 0,
+      lineSpacing: 1.0,
+      // プレビュー背景
+      previewBgMode: "transparent",
+      previewBgColor: "#0d0e12",
+      // カスタムフォント
+      uploadedFonts: []
+    };
+
+    // --- DOM要素取得 ---
+    const el = {
+      textInput: document.getElementById('text-input'),
+      charCount: document.getElementById('char-count'),
+      fontFamily: document.getElementById('font-family'),
+      fontUploader: document.getElementById('font-uploader'),
+      uploadedFontsGroup: document.getElementById('uploaded-fonts-group'),
+      uploadedFontList: document.getElementById('uploaded-font-list'),
+      fontSize: document.getElementById('font-size'),
+      fontSizeVal: document.getElementById('font-size-val'),
+      fontColor: document.getElementById('font-color'),
+      fontColorText: document.getElementById('font-color-text'),
+      btnBold: document.getElementById('btn-bold'),
+      btnItalic: document.getElementById('btn-italic'),
+      textAlign: document.getElementById('text-align'),
+      // 余白
+      paddingX: document.getElementById('padding-x'),
+      paddingXVal: document.getElementById('padding-x-val'),
+      paddingY: document.getElementById('padding-y'),
+      paddingYVal: document.getElementById('padding-y-val'),
+      // 縁取り
+      strokeEnable: document.getElementById('stroke-enable'),
+      strokeOptions: document.getElementById('stroke-options'),
+      strokeWidth: document.getElementById('stroke-width'),
+      strokeWidthVal: document.getElementById('stroke-width-val'),
+      strokeColor: document.getElementById('stroke-color'),
+      strokeColorText: document.getElementById('stroke-color-text'),
+      // 発光 (グロー)
+      glowEnable: document.getElementById('glow-enable'),
+      glowOptions: document.getElementById('glow-options'),
+      glowBlur: document.getElementById('glow-blur'),
+      glowBlurVal: document.getElementById('glow-blur-val'),
+      glowColor: document.getElementById('glow-color'),
+      glowColorText: document.getElementById('glow-color-text'),
+      glowOpacity: document.getElementById('glow-opacity'),
+      glowOpacityVal: document.getElementById('glow-opacity-val'),
+      // 影
+      shadowEnable: document.getElementById('shadow-enable'),
+      shadowOptions: document.getElementById('shadow-options'),
+      shadowBlur: document.getElementById('shadow-blur'),
+      shadowBlurVal: document.getElementById('shadow-blur-val'),
+      shadowOffsetX: document.getElementById('shadow-offset-x'),
+      shadowXVal: document.getElementById('shadow-x-val'),
+      shadowOffsetY: document.getElementById('shadow-offset-y'),
+      shadowYVal: document.getElementById('shadow-y-val'),
+      shadowColor: document.getElementById('shadow-color'),
+      shadowColorText: document.getElementById('shadow-color-text'),
+      shadowOpacity: document.getElementById('shadow-opacity'),
+      shadowOpacityVal: document.getElementById('shadow-opacity-val'),
+      // レイアウト
+      letterSpacing: document.getElementById('letter-spacing'),
+      letterSpacingVal: document.getElementById('letter-spacing-val'),
+      lineSpacing: document.getElementById('line-spacing'),
+      lineSpacingVal: document.getElementById('line-spacing-val'),
+      // キャンバス・プレビュー
+      previewBgMode: document.getElementById('preview-bg-mode'),
+      customBgControl: document.getElementById('custom-bg-control'),
+      previewBgColor: document.getElementById('preview-bg-color'),
+      previewBgColorText: document.getElementById('preview-bg-color-text'),
+      canvasContainer: document.getElementById('canvas-container'),
+      canvas: document.getElementById('text-canvas'),
+      canvasSizeBadge: document.getElementById('canvas-size-badge'),
+      // アクション
+      btnClear: document.getElementById('btn-clear'),
+      btnDownload: document.getElementById('btn-download'),
+      // トースト
+      toast: document.getElementById('toast'),
+      toastMessage: document.getElementById('toast-message')
+    };
+
+    // Canvas 2D コンテキスト
+    const ctx = el.canvas.getContext('2d');
+
+    // --- トースト通知 ---
+    function showToast(message, duration = 2500) {
+      el.toastMessage.textContent = message;
+      el.toast.classList.remove('translate-y-20', 'opacity-0');
+      el.toast.classList.add('translate-y-0', 'opacity-100');
+      
+      setTimeout(() => {
+        el.toast.classList.add('translate-y-20', 'opacity-0');
+        el.toast.classList.remove('translate-y-0', 'opacity-100');
+      }, duration);
+    }
+
+    // --- 初期化 ---
+    function init() {
+      el.textInput.value = state.text;
+      updateCharCount();
+      bindEvents();
+      recalculateAndDraw();
+    }
+
+    function updateCharCount() {
+      const len = el.textInput.value.length;
+      el.charCount.textContent = `${len}文字`;
+    }
+
+    function bindEvents() {
+      // テキスト変更
+      el.textInput.addEventListener('input', (e) => {
+        state.text = e.target.value;
+        updateCharCount();
+        recalculateAndDraw();
+      });
+
+      // フォント選択
+      el.fontFamily.addEventListener('change', (e) => {
+        state.fontFamily = e.target.value;
+        recalculateAndDraw();
+      });
+
+      // フォントアップロード
+      el.fontUploader.addEventListener('change', handleFontUpload);
+
+      // サイズ変更
+      el.fontSize.addEventListener('input', (e) => {
+        state.fontSize = parseInt(e.target.value);
+        el.fontSizeVal.textContent = `${state.fontSize}px`;
+        recalculateAndDraw();
+      });
+
+      // 文字色変更
+      el.fontColor.addEventListener('input', (e) => {
+        state.fontColor = e.target.value;
+        el.fontColorText.value = e.target.value;
+        recalculateAndDraw();
+      });
+      el.fontColorText.addEventListener('input', (e) => {
+        if (/^#[0-9A-F]{6}$/i.test(e.target.value)) {
+          state.fontColor = e.target.value;
+          el.fontColor.value = e.target.value;
+          recalculateAndDraw();
+        }
+      });
+
+      // 太字 / 斜体 トグル
+      el.btnBold.addEventListener('click', () => {
+        state.isBold = !state.isBold;
+        if (state.isBold) {
+          el.btnBold.classList.add('bg-indigo-950/50', 'border-indigo-500/50', 'text-indigo-400');
+          el.btnBold.classList.remove('text-zinc-400');
+        } else {
+          el.btnBold.classList.remove('bg-indigo-950/50', 'border-indigo-500/50', 'text-indigo-400');
+          el.btnBold.classList.add('text-zinc-400');
+        }
+        recalculateAndDraw();
+      });
+      el.btnItalic.addEventListener('click', () => {
+        state.isItalic = !state.isItalic;
+        if (state.isItalic) {
+          el.btnItalic.classList.add('bg-indigo-950/50', 'border-indigo-500/50', 'text-indigo-400');
+          el.btnItalic.classList.remove('text-zinc-400');
+        } else {
+          el.btnItalic.classList.remove('bg-indigo-950/50', 'border-indigo-500/50', 'text-indigo-400');
+          el.btnItalic.classList.add('text-zinc-400');
+        }
+        recalculateAndDraw();
+      });
+
+      // 文字配置
+      el.textAlign.addEventListener('change', (e) => {
+        state.textAlign = e.target.value;
+        recalculateAndDraw();
+      });
+
+      // 余白調整
+      el.paddingX.addEventListener('input', (e) => {
+        state.paddingX = parseInt(e.target.value);
+        el.paddingXVal.textContent = `${state.paddingX}px`;
+        recalculateAndDraw();
+      });
+      el.paddingY.addEventListener('input', (e) => {
+        state.paddingY = parseInt(e.target.value);
+        el.paddingYVal.textContent = `${state.paddingY}px`;
+        recalculateAndDraw();
+      });
+
+      // 縁取りトグル
+      el.strokeEnable.addEventListener('change', (e) => {
+        state.strokeEnable = e.target.checked;
+        if (state.strokeEnable) {
+          el.strokeOptions.classList.remove('hidden');
+        } else {
+          el.strokeOptions.classList.add('hidden');
+        }
+        recalculateAndDraw();
+      });
+
+      // 縁取り幅
+      el.strokeWidth.addEventListener('input', (e) => {
+        state.strokeWidth = parseInt(e.target.value);
+        el.strokeWidthVal.textContent = `${state.strokeWidth}px`;
+        recalculateAndDraw();
+      });
+
+      // 縁取り色
+      el.strokeColor.addEventListener('input', (e) => {
+        state.strokeColor = e.target.value;
+        el.strokeColorText.value = e.target.value;
+        recalculateAndDraw();
+      });
+      el.strokeColorText.addEventListener('input', (e) => {
+        if (/^#[0-9A-F]{6}$/i.test(e.target.value)) {
+          state.strokeColor = e.target.value;
+          el.strokeColor.value = e.target.value;
+          recalculateAndDraw();
+        }
+      });
+
+      // 発光トグル
+      el.glowEnable.addEventListener('change', (e) => {
+        state.glowEnable = e.target.checked;
+        if (state.glowEnable) {
+          el.glowOptions.classList.remove('hidden');
+        } else {
+          el.glowOptions.classList.add('hidden');
+        }
+        recalculateAndDraw();
+      });
+
+      // 発光調整
+      el.glowBlur.addEventListener('input', (e) => {
+        state.glowBlur = parseInt(e.target.value);
+        el.glowBlurVal.textContent = `${state.glowBlur}px`;
+        recalculateAndDraw();
+      });
+      el.glowColor.addEventListener('input', (e) => {
+        state.glowColor = e.target.value;
+        el.glowColorText.value = e.target.value;
+        recalculateAndDraw();
+      });
+      el.glowColorText.addEventListener('input', (e) => {
+        if (/^#[0-9A-F]{6}$/i.test(e.target.value)) {
+          state.glowColor = e.target.value;
+          el.glowColor.value = e.target.value;
+          recalculateAndDraw();
+        }
+      });
+      el.glowOpacity.addEventListener('input', (e) => {
+        state.glowOpacity = parseInt(e.target.value);
+        el.glowOpacityVal.textContent = `${state.glowOpacity}%`;
+        recalculateAndDraw();
+      });
+
+      // 影トグル
+      el.shadowEnable.addEventListener('change', (e) => {
+        state.shadowEnable = e.target.checked;
+        if (state.shadowEnable) {
+          el.shadowOptions.classList.remove('hidden');
+        } else {
+          el.shadowOptions.classList.add('hidden');
+        }
+        recalculateAndDraw();
+      });
+
+      // 影調整
+      el.shadowBlur.addEventListener('input', (e) => {
+        state.shadowBlur = parseInt(e.target.value);
+        el.shadowBlurVal.textContent = state.shadowBlur;
+        recalculateAndDraw();
+      });
+      el.shadowOffsetX.addEventListener('input', (e) => {
+        state.shadowOffsetX = parseInt(e.target.value);
+        el.shadowXVal.textContent = state.shadowOffsetX;
+        recalculateAndDraw();
+      });
+      el.shadowOffsetY.addEventListener('input', (e) => {
+        state.shadowOffsetY = parseInt(e.target.value);
+        el.shadowYVal.textContent = state.shadowOffsetY;
+        recalculateAndDraw();
+      });
+      el.shadowColor.addEventListener('input', (e) => {
+        state.shadowColor = e.target.value;
+        el.shadowColorText.value = e.target.value;
+        recalculateAndDraw();
+      });
+      el.shadowColorText.addEventListener('input', (e) => {
+        if (/^#[0-9A-F]{6}$/i.test(e.target.value)) {
+          state.shadowColor = e.target.value;
+          el.shadowColor.value = e.target.value;
+          recalculateAndDraw();
+        }
+      });
+      el.shadowOpacity.addEventListener('input', (e) => {
+        state.shadowOpacity = parseInt(e.target.value);
+        el.shadowOpacityVal.textContent = `${state.shadowOpacity}%`;
+        recalculateAndDraw();
+      });
+
+      // 微調整項目
+      el.letterSpacing.addEventListener('input', (e) => {
+        state.letterSpacing = parseInt(e.target.value);
+        el.letterSpacingVal.textContent = `${state.letterSpacing}px`;
+        recalculateAndDraw();
+      });
+      el.lineSpacing.addEventListener('input', (e) => {
+        state.lineSpacing = parseFloat(e.target.value);
+        el.lineSpacingVal.textContent = state.lineSpacing;
+        recalculateAndDraw();
+      });
+
+      // プレビュー背景変更
+      el.previewBgMode.addEventListener('change', (e) => {
+        state.previewBgMode = e.target.value;
+        if (state.previewBgMode === 'custom') {
+          el.customBgControl.classList.remove('hidden');
+        } else {
+          el.customBgControl.classList.add('hidden');
+        }
+        updateContainerBackground();
+      });
+
+      // プレビュー背景色変更
+      el.previewBgColor.addEventListener('input', (e) => {
+        state.previewBgColor = e.target.value;
+        el.previewBgColorText.value = e.target.value;
+        updateContainerBackground();
+      });
+      el.previewBgColorText.addEventListener('input', (e) => {
+        if (/^#[0-9A-F]{6}$/i.test(e.target.value)) {
+          state.previewBgColor = e.target.value;
+          el.previewBgColor.value = e.target.value;
+          updateContainerBackground();
+        }
+      });
+
+      // クリア
+      el.btnClear.addEventListener('click', () => {
+        el.textInput.value = "";
+        state.text = "";
+        updateCharCount();
+        recalculateAndDraw();
+      });
+
+      // 保存
+      el.btnDownload.addEventListener('click', downloadPNG);
+    }
+
+    // プレビュー背景スタイル更新
+    function updateContainerBackground() {
+      el.canvasContainer.className = "relative transition-all border border-zinc-900/50 rounded shadow-2xl max-w-full";
+      el.canvasContainer.style.backgroundColor = "";
+
+      switch (state.previewBgMode) {
+        case 'transparent':
+          el.canvasContainer.classList.add('checkerboard-bg');
+          break;
+        case 'white':
+          el.canvasContainer.style.backgroundColor = "#ffffff";
+          break;
+        case 'black':
+          el.canvasContainer.style.backgroundColor = "#000000";
+          break;
+        case 'custom':
+          el.canvasContainer.style.backgroundColor = state.previewBgColor;
+          break;
+      }
+    }
+
+    // --- フォントアップロード ---
+    function handleFontUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const fontBaseName = file.name.split('.').slice(0, -1).join('.')
+          .replace(/[^a-zA-Z0-9_-]/g, 'Font');
+        const fontName = `Uploaded_${fontBaseName}_${Date.now()}`;
+        
+        const fontFace = new FontFace(fontName, e.target.result);
+        fontFace.load().then(function(loadedFace) {
+          document.fonts.add(loadedFace);
+          
+          state.uploadedFonts.push({
+            id: fontName,
+            displayName: file.name
+          });
+
+          el.uploadedFontsGroup.removeAttribute('disabled');
+          const option = document.createElement('option');
+          option.value = fontName;
+          option.textContent = file.name;
+          option.style.fontFamily = fontName;
+          el.uploadedFontsGroup.appendChild(option);
+
+          const tag = document.createElement('span');
+          tag.className = "inline-flex items-center gap-1 px-2.5 py-1 bg-zinc-900 border border-zinc-800 rounded text-[11px] font-bold text-indigo-400";
+          tag.innerHTML = `
+            <span class="max-w-[120px] truncate" style="font-family: ${fontName};">${file.name}</span>
+            <button class="text-zinc-600 hover:text-zinc-300 focus:outline-none ml-1" onclick="removeFont('${fontName}', this)">×</button>
+          `;
+          el.uploadedFontList.appendChild(tag);
+
+          el.fontFamily.value = fontName;
+          state.fontFamily = fontName;
+          
+          recalculateAndDraw();
+          showToast(`フォント「${file.name}」を追加しました`);
+        }).catch(function(error) {
+          console.error(error);
+          showToast("フォントファイルの読み込みに失敗しました。");
+        });
+      };
+      
+      reader.readAsArrayBuffer(file);
+    }
+
+    window.removeFont = function(fontName, buttonEl) {
+      if (state.fontFamily === fontName) {
+        state.fontFamily = "sans-serif";
+        el.fontFamily.value = "sans-serif";
+      }
+
+      const option = el.fontFamily.querySelector(`option[value="${fontName}"]`);
+      if (option) option.remove();
+
+      if (el.uploadedFontsGroup.children.length === 0) {
+        el.uploadedFontsGroup.setAttribute('disabled', 'true');
+      }
+
+      buttonEl.parentElement.remove();
+      state.uploadedFonts = state.uploadedFonts.filter(f => f.id !== fontName);
+
+      recalculateAndDraw();
+      showToast("フォントを解除しました");
+    };
+
+    // --- 超高精度サイズ再計算 & 描画 ---
+    function recalculateAndDraw() {
+      if (!state.text.trim()) {
+        el.canvas.width = 1;
+        el.canvas.height = 1;
+        ctx.clearRect(0, 0, 1, 1);
+        el.canvasSizeBadge.textContent = "0 × 0 px";
+        return;
+      }
+
+      // フォント設定の構築
+      let fontStyle = "";
+      if (state.isItalic) fontStyle += "italic ";
+      if (state.isBold) fontStyle += "bold ";
+      const fontString = `${fontStyle}${state.fontSize}px ${state.fontFamily}`;
+      ctx.font = fontString;
+      ctx.textBaseline = "alphabetic"; // 精確なアセンダ・ディセンダ測定のためalphabeticを使用
+
+      // テキストは自動折り返しせず、ユーザーが入力した改行のみでスプリット
+      const lines = state.text.split('\n');
+
+      let maxLineWidth = 0;
+      let lineHeights = [];
+      let totalLinesHeight = 0;
+      
+      // 各行を走査し、各行独自の精密アセント/ディセンダ情報を取得
+      const lineMetrics = lines.map((line) => {
+        const chars = Array.from(line);
+        let width = ctx.measureText(line).width;
+        
+        // 文字間隔
+        if (state.letterSpacing !== 0 && chars.length > 1) {
+          width += (chars.length - 1) * state.letterSpacing;
+        }
+        if (width > maxLineWidth) {
+          maxLineWidth = width;
+        }
+
+        const m = ctx.measureText(line);
+        // actualBoundingBox を用いた、インクが実際に塗られる精密な文字境界の高さ計算
+        // ブラウザ互換フォールバック: (fontSize * 0.8 / 0.2)
+        const ascent = m.actualBoundingBoxAscent || (state.fontSize * 0.78);
+        const descent = m.actualBoundingBoxDescent || (state.fontSize * 0.22);
+        
+        return {
+          text: line,
+          width: width,
+          ascent: ascent,
+          descent: descent,
+          rawHeight: ascent + descent
+        };
+      });
+
+      // 行間設定 (lineSpacing) に伴う全体高の算出
+      // 1行目のアセントから最終行のディセントまでのピクセル距離を極限まで引き締める
+      const numLines = lines.length;
+      const lineHeightMultiplier = state.fontSize * state.lineSpacing;
+      
+      // テキスト部分のみの厳密な実描画領域の高さ
+      let textRealHeight = 0;
+      if (numLines > 1) {
+        textRealHeight = (numLines - 1) * lineHeightMultiplier + (lineMetrics[0].ascent + lineMetrics[numLines - 1].descent);
+      } else {
+        textRealHeight = lineMetrics[0].ascent + lineMetrics[0].descent;
+      }
+
+      // エフェクトによるはみ出しサイズ（余白0でもエフェクトが切れないようにするバッファ）
+      // これをエフェクトのON/OFFおよびパラメータに厳密に完全追従させ、文字サイズに対して無駄な隙間を作らない
+      let extraX = 0;
+      let extraY = 0;
+
+      if (state.strokeEnable) {
+        // ストロークは外側にはみ出るため、線幅の半分がバッファとなる
+        extraX = Math.max(extraX, state.strokeWidth / 2);
+        extraY = Math.max(extraY, state.strokeWidth / 2);
+      }
+      if (state.glowEnable) {
+        // 発光効果のぼかし範囲を完全にカバー
+        extraX = Math.max(extraX, state.glowBlur);
+        extraY = Math.max(extraY, state.glowBlur);
+      }
+      if (state.shadowEnable) {
+        // 影の方向とブラーを反映
+        extraX = Math.max(extraX, Math.abs(state.shadowOffsetX) + state.shadowBlur);
+        extraY = Math.max(extraY, Math.abs(state.shadowOffsetY) + state.shadowBlur);
+      }
+
+      // キャンバス最終サイズ ＝ 最大テキスト実測値 ＋ パディング ＋ エフェクト補正
+      const finalWidth = Math.ceil(maxLineWidth + (state.paddingX * 2) + (extraX * 2));
+      const finalHeight = Math.ceil(textRealHeight + (state.paddingY * 2) + (extraY * 2));
+
+      el.canvas.width = Math.max(2, finalWidth);
+      el.canvas.height = Math.max(2, finalHeight);
+      
+      el.canvasSizeBadge.textContent = `${el.canvas.width} × ${el.canvas.height} px`;
+      updateContainerBackground();
+
+      // 各行ごとのベースライン描画位置（Y座標）の決定
+      // 最初の行のベースライン基準位置を計算
+      let currentY = state.paddingY + extraY + lineMetrics[0].ascent;
+
+      draw(lineMetrics, fontString, lineHeightMultiplier, currentY, extraX);
+    }
+
+    // --- 描画ループ ---
+    function draw(lineMetrics, fontString, lineHeightMultiplier, firstLineY, extraX) {
+      ctx.clearRect(0, 0, el.canvas.width, el.canvas.height);
+      ctx.font = fontString;
+      ctx.textBaseline = "alphabetic"; // 精密配置用のベースライン
+
+      let currentY = firstLineY;
+
+      lineMetrics.forEach((lineObj, index) => {
+        let x;
+        // 横位置アライメント
+        if (state.textAlign === "left") {
+          x = state.paddingX + extraX;
+          ctx.textAlign = "left";
+        } else if (state.textAlign === "right") {
+          x = el.canvas.width - state.paddingX - extraX;
+          ctx.textAlign = "right";
+        } else {
+          x = el.canvas.width / 2;
+          ctx.textAlign = "center";
+        }
+
+        drawSingleLine(lineObj.text, x, currentY, fontString, lineObj.width);
+        
+        // 次の行のベースラインへ
+        currentY += lineHeightMultiplier;
+      });
+    }
+
+    // 1行の精密レンダリング
+    function drawSingleLine(text, x, y, fontString, lineWidth) {
+      ctx.font = fontString;
+
+      // シャドウ設定（発光とは独立して描画）
+      if (state.shadowEnable) {
+        const shadowOpacityHex = Math.round(state.shadowOpacity * 2.55).toString(16).padStart(2, '0');
+        ctx.shadowColor = `${state.shadowColor}${shadowOpacityHex}`;
+        ctx.shadowBlur = state.shadowBlur;
+        ctx.shadowOffsetX = state.shadowOffsetX;
+        ctx.shadowOffsetY = state.shadowOffsetY;
+      } else {
+        ctx.shadowColor = "transparent";
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+      }
+
+      const chars = Array.from(text);
+      const totalChars = chars.length;
+
+      // 1. 発光（グロー）効果（有効時、最背面に合成）
+      if (state.glowEnable) {
+        const originalShadow = {
+          color: ctx.shadowColor,
+          blur: ctx.shadowBlur,
+          ox: ctx.shadowOffsetX,
+          oy: ctx.shadowOffsetY
+        };
+
+        const glowOpacityHex = Math.round(state.glowOpacity * 2.55).toString(16).padStart(2, '0');
+        ctx.shadowColor = `${state.glowColor}${glowOpacityHex}`;
+        ctx.shadowBlur = state.glowBlur;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+
+        // グローを複数回重ね書きして、ネオンのような高密度な発光を作る
+        const iterations = Math.min(3, Math.max(1, Math.ceil(state.glowBlur / 12)));
+        for (let iter = 0; iter < iterations; iter++) {
+          if (state.letterSpacing === 0) {
+            if (state.strokeEnable) {
+              ctx.strokeStyle = `${state.glowColor}${glowOpacityHex}`;
+              ctx.lineWidth = state.strokeWidth;
+              ctx.lineJoin = "round";
+              ctx.strokeText(text, x, y);
+            }
+            ctx.fillStyle = `${state.glowColor}${glowOpacityHex}`;
+            ctx.fillText(text, x, y);
+          } else {
+            drawLetterSpaced(text, x, y, lineWidth, chars, (char, cx) => {
+              if (state.strokeEnable) {
+                ctx.strokeStyle = `${state.glowColor}${glowOpacityHex}`;
+                ctx.lineWidth = state.strokeWidth;
+                ctx.lineJoin = "round";
+                ctx.strokeText(char, cx, y);
+              }
+              ctx.fillStyle = `${state.glowColor}${glowOpacityHex}`;
+              ctx.fillText(char, cx, y);
+            });
+          }
+        }
+
+        // シャドウを元に戻す
+        ctx.shadowColor = originalShadow.color;
+        ctx.shadowBlur = originalShadow.blur;
+        ctx.shadowOffsetX = originalShadow.ox;
+        ctx.shadowOffsetY = originalShadow.oy;
+      }
+
+      // 2. 縁取り（ストローク）
+      if (state.strokeEnable) {
+        ctx.strokeStyle = state.strokeColor;
+        ctx.lineWidth = state.strokeWidth;
+        ctx.lineJoin = "round";
+        ctx.miterLimit = 2;
+
+        if (state.letterSpacing === 0) {
+          ctx.strokeText(text, x, y);
+        } else {
+          drawLetterSpaced(text, x, y, lineWidth, chars, (char, cx) => {
+            ctx.strokeText(char, cx, y);
+          });
+        }
+      }
+
+      // 3. メインテキストの塗りつぶし
+      ctx.fillStyle = state.fontColor;
+      if (state.letterSpacing === 0) {
+        ctx.fillText(text, x, y);
+      } else {
+        drawLetterSpaced(text, x, y, lineWidth, chars, (char, cx) => {
+          ctx.fillText(char, cx, y);
+        });
+      }
+    }
+
+    // 文字間隔(letterSpacing)を精密に制御して描画するヘルパー
+    function drawLetterSpaced(text, x, y, lineWidth, chars, renderCharFn) {
+      const charWidths = chars.map(c => ctx.measureText(c).width);
+      let currentX = x;
+
+      if (ctx.textAlign === "center") {
+        currentX = x - lineWidth / 2;
+      } else if (ctx.textAlign === "right") {
+        currentX = x - lineWidth;
+      }
+
+      const originalAlign = ctx.textAlign;
+      ctx.textAlign = "left";
+
+      chars.forEach((char, i) => {
+        renderCharFn(char, currentX);
+        currentX += charWidths[i] + state.letterSpacing;
+      });
+
+      ctx.textAlign = originalAlign;
+    }
+
+    // --- ダウンロード ---
+    function downloadPNG() {
+      if (!state.text.trim()) {
+        showToast("テキストが入力されていません。");
+        return;
+      }
+
+      try {
+        const dataURL = el.canvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        
+        const textSnippet = state.text.trim().split('\n')[0].substring(0, 15).replace(/[\/:*?"<>|]/g, '');
+        link.download = textSnippet ? `Texport_${textSnippet}.png` : 'Texport_text.png';
+        
+        link.href = dataURL;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        showToast("透過PNGをダウンロードしました！");
+      } catch (err) {
+        console.error(err);
+        showToast("画像の書き出しに失敗しました。");
+      }
+    }
+
+    // ロード完了時に開始
+    window.onload = function() {
+      init();
+    };
+  </script>
+</body>
+</html>
